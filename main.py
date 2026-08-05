@@ -1,53 +1,22 @@
-import os
-import json
-from fastapi import FastAPI, Request
-from whatsapp import send_message
-from ai import ask_ai
 from dotenv import load_dotenv
+from fastapi import FastAPI
+
+from app.api.dashboard import router as dashboard_router
+from app.api.whatsapp import router as whatsapp_router
 
 load_dotenv()
 
-app = FastAPI()
 
-VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="AI Assistant",
+        version="1.0.0",
+    )
 
-@app.get("/webhook")
-def verify(request: Request):
-    params = request.query_params
+    app.include_router(whatsapp_router)
+    app.include_router(dashboard_router)
 
-    mode = params.get("hub.mode")
-    token = params.get("hub.verify_token")
-    challenge = params.get("hub.challenge")
+    return app
 
-    if mode == "subscribe" and token == VERIFY_TOKEN and challenge:
-        return int(challenge)
 
-    return "Invalid verification"
-
-@app.post("/webhook")
-async def webhook(req: Request):
-
-    body = await req.body()
-    data = json.loads(body.decode("utf-8"))
-
-    try:
-        value = data["entry"][0]["changes"][0]["value"]
-
-        if "messages" not in value:
-            return {"No message. OK": True}
-
-        msg = value["messages"][0]
-
-        message = msg["text"]["body"]
-        phone = msg["from"]
-        message_id = msg["id"]
-
-        reply = ask_ai(message)
-        send_message(phone, reply)
-
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        print("ERROR WEBHOOK:", e)
-
-    return {"ok": True}
+app = create_app()

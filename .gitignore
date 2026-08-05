@@ -1,3 +1,12 @@
-/env
 .env
+chroma_db/
+env/
+
+# Python
 __pycache__/
+*.py[cod]
+*$py.class
+
+/app/data/
+
+/.pytest_cache/
